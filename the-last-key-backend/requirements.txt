@@ -1,0 +1,4 @@
+fastapi
+uvicorn[standard]
+openai
+python-dotenvpip install -r requirements.txt

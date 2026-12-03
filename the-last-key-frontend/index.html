@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Last Key</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Rubik+Wet+Paint&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Film grain over the whole page -->
+  <div id="grain"></div>
+
+  <!-- Start screen -->
+  <div id="start-screen" class="overlay">
+    <div class="overlay-box">
+      <h1 class="glitch" data-text="THE LAST KEY">THE LAST KEY</h1>
+      <p class="subtitle">You don't remember how you got here.</p>
+      <p class="warning">
+        Contains threats, a knife, and a moment where a character loses hope.<br>
+        Best played in the dark, with headphones.
+      </p>
+      <button id="start-btn">OPEN YOUR EYES</button>
+    </div>
+  </div>
+
+  <!-- Ending screen -->
+  <div id="ending-screen" class="overlay hidden">
+    <div class="overlay-box">
+      <h2 id="ending-title"></h2>
+      <p id="ending-text"></p>
+      <button id="restart-btn">WAKE UP AGAIN</button>
+    </div>
+  </div>
+
+  <main id="game">
+
+    <!-- ========== THE ROOM ========== -->
+    <div id="room">
+      <div class="wall"></div>
+      <div class="floor"></div>
+
+      <!-- Clickable objects: data-clue is the key in CLUES (game.js) -->
+      <div class="obj vent" data-clue="vent"></div>
+      <div class="obj tally" data-clue="tally">IIIII I</div>
+      <div class="obj door" data-clue="door">
+        <div class="keyhole"></div>
+        <div class="led"></div>
+      </div>
+      <div class="obj stain" data-clue="stain"></div>
+      <div class="obj bed" data-clue="bed"></div>
+
+      <div class="table">
+        <div class="obj note" data-clue="note"></div>
+        <div class="obj knife" id="table-knife" data-clue="knife"></div>
+      </div>
+
+      <div id="ethan" class="obj" data-clue="ethan">
+        <div class="head"><span class="eye"></span><span class="eye"></span></div>
+        <div class="body"></div>
+        <div class="hand-knife"></div>
+      </div>
+
+      <!-- Swinging lamp: its light layer darkens everything far from the bulb -->
+      <div id="lamp">
+        <div class="cord"></div>
+        <div class="bulb"></div>
+        <div class="light"></div>
+      </div>
+
+      <!-- Writing on the wall, only really visible when the light dies -->
+      <div class="obj writing" data-clue="writing">ONLY ONE LEAVES</div>
+
+      <div id="dim"></div>        <!-- gets darker as turns run out -->
+      <div id="pulse"></div>      <!-- red heartbeat around the edges -->
+      <div id="flash"></div>      <!-- red flash on danger -->
+      <div id="vignette"></div>
+      <p id="caption"></p>        <!-- clue text -->
+
+      <!-- Eyes opening at the start -->
+      <div id="eyelids"><div class="lid top"></div><div class="lid bottom"></div></div>
+    </div>
+
+    <!-- ========== HUD + DIALOGUE ========== -->
+    <div id="hud">
+      <span id="turns">TURNS LEFT: 15</span>
+      <span id="crisis-banner" class="hidden">HE HAS GIVEN UP. YOU HAVE ONE MESSAGE.</span>
+      <span class="controls">
+        <label><input type="checkbox" id="debug-toggle" checked> debug</label>
+        <button id="mute-btn" type="button">SOUND: ON</button>
+      </span>
+    </div>
+
+    <section id="log"></section>
+
+    <form id="chat-form">
+      <span class="prompt">&gt;</span>
+      <input id="chat-input" type="text" maxlength="500" autocomplete="off"
+             placeholder="say something..." disabled>
+      <button id="send-btn" type="submit" disabled>SPEAK</button>
+    </form>
+
+    <!-- Debug panel: turn off for the real game -->
+    <div id="debug-panel">
+      <div class="stat"><span>TRUST</span><div class="bar"><div id="bar-trust"></div></div><b id="val-trust">0</b></div>
+      <div class="stat"><span>FEAR</span><div class="bar"><div id="bar-fear"></div></div><b id="val-fear">0</b></div>
+      <div class="stat"><span>ANGER</span><div class="bar"><div id="bar-anger"></div></div><b id="val-anger">0</b></div>
+      <p id="debug-thought"></p>
+    </div>
+  </main>
+
+  <script src="sound.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

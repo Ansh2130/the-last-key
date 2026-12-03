@@ -1,0 +1,424 @@
+/* ================= BASE ================= */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #050404;
+  --text: #d6cfbf;
+  --dim: #5f584e;
+  --blood: #8e1b14;
+  --red: #c2261b;
+  --bulb: #ffc98a;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Special Elite", "Courier New", monospace;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow-x: hidden;
+}
+
+button {
+  font-family: inherit;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid #3a2b27;
+  padding: 10px 18px;
+  letter-spacing: 3px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+button:hover:not(:disabled) { border-color: var(--red); color: var(--red); text-shadow: 0 0 8px var(--red); }
+button:disabled { opacity: 0.3; cursor: default; }
+
+.hidden { display: none !important; }
+
+/* Film grain (SVG noise moved around quickly) */
+#grain {
+  position: fixed; inset: -50%;
+  width: 200%; height: 200%;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  opacity: 0.07;
+  pointer-events: none;
+  z-index: 100;
+  animation: grain 0.5s steps(5) infinite;
+}
+@keyframes grain {
+  0%   { transform: translate(0, 0); }
+  20%  { transform: translate(-4%, 2%); }
+  40%  { transform: translate(3%, -3%); }
+  60%  { transform: translate(-2%, 4%); }
+  80%  { transform: translate(4%, 1%); }
+  100% { transform: translate(0, 0); }
+}
+
+#game { width: 900px; padding: 20px 0; }
+
+/* ================= ROOM ================= */
+#room {
+  position: relative;
+  width: 900px; height: 460px;
+  overflow: hidden;
+  background: #000;
+  border: 1px solid #1b1413;
+}
+
+/* Old CRT scanlines */
+#room::after {
+  content: ""; position: absolute; inset: 0; z-index: 8;
+  background: repeating-linear-gradient(rgba(0,0,0,0.18) 0 1px, transparent 1px 3px);
+  pointer-events: none;
+}
+
+.wall {
+  position: absolute; inset: 0 0 32% 0;
+  background:
+    radial-gradient(ellipse at 18% 35%, rgba(70, 80, 45, 0.25), transparent 40%),
+    radial-gradient(ellipse at 78% 70%, rgba(60, 22, 15, 0.4), transparent 40%),
+    radial-gradient(ellipse at 50% 100%, rgba(0, 0, 0, 0.5), transparent 60%),
+    repeating-linear-gradient(90deg, rgba(0,0,0,0.12) 0 2px, transparent 2px 150px),
+    linear-gradient(#2b2621, #1a1714);
+}
+/* Water / rust drips running down the wall */
+.wall::after {
+  content: ""; position: absolute; inset: 0;
+  background: repeating-linear-gradient(90deg,
+    transparent 0 37px, rgba(40, 18, 10, 0.35) 37px 39px,
+    transparent 39px 91px, rgba(30, 30, 20, 0.3) 91px 92px);
+  -webkit-mask-image: linear-gradient(transparent 5%, #000 30%, transparent 85%);
+          mask-image: linear-gradient(transparent 5%, #000 30%, transparent 85%);
+}
+
+.floor {
+  position: absolute; inset: 68% 0 0 0;
+  border-top: 3px solid #0c0a09;
+  background:
+    repeating-linear-gradient(rgba(0,0,0,0.35) 0 1px, transparent 1px 34px),
+    linear-gradient(#17130f, #0a0807);
+}
+
+/* ---- clickable objects ---- */
+.obj { position: absolute; cursor: pointer; z-index: 2; }
+.obj:hover { filter: brightness(1.8); }
+
+.vent {
+  top: 36px; left: 70px; width: 90px; height: 50px;
+  border: 4px solid #2c2a27;
+  background: repeating-linear-gradient(#121110 0 5px, #34302b 5px 8px);
+}
+
+.tally {
+  top: 150px; left: 84px;
+  font-size: 34px; letter-spacing: 2px;
+  color: #4d1812;
+  transform: rotate(-2deg);
+}
+
+.door {
+  top: 90px; left: 720px; width: 120px; height: 223px;
+  border: 6px solid #141414;
+  background:
+    radial-gradient(circle at 30% 20%, rgba(120, 50, 20, 0.45), transparent 18%),
+    radial-gradient(circle at 75% 75%, rgba(110, 40, 15, 0.5), transparent 22%),
+    linear-gradient(90deg, #262829, #36383a 50%, #222425);
+}
+.keyhole {
+  position: absolute; top: 105px; left: 12px;
+  width: 8px; height: 16px; background: #000; border-radius: 4px 4px 0 0;
+}
+.led {
+  position: absolute; top: 88px; left: 13px;
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--red); box-shadow: 0 0 8px var(--red);
+  animation: blink 2s steps(1) infinite;
+}
+@keyframes blink { 50% { opacity: 0.15; } }
+
+.stain {
+  top: 360px; left: 640px; width: 150px; height: 26px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(70, 8, 5, 0.75), rgba(50, 5, 3, 0.3) 60%, transparent 70%);
+  transform: rotate(-8deg);
+}
+
+.bed {
+  bottom: 22px; left: 40px; width: 230px; height: 70px;
+  background:
+    radial-gradient(ellipse at 60% 40%, rgba(60, 40, 15, 0.6), transparent 35%),
+    linear-gradient(#453c32, #2c261f);
+  border-top: 16px solid #5a5145;
+  border-bottom: 6px solid #111;
+}
+
+.table {
+  position: absolute; bottom: 82px; left: 360px;
+  width: 170px; height: 14px;
+  background: #3a2717;
+  z-index: 2;
+}
+.table::before, .table::after {
+  content: ""; position: absolute; top: 14px;
+  width: 8px; height: 66px; background: #24180e;
+}
+.table::before { left: 12px; }
+.table::after  { right: 12px; }
+
+.note {
+  top: -9px; left: 24px; width: 30px; height: 13px;
+  background: #cfc6b2; transform: rotate(-9deg);
+}
+.knife {
+  top: -5px; left: 92px; width: 44px; height: 5px;
+  background: linear-gradient(90deg, #1d130b 0 35%, #b8b8b8 35%);
+  animation: glint 4s infinite;
+}
+@keyframes glint {
+  0%, 85%, 100% { filter: none; }
+  90% { filter: brightness(2.5) drop-shadow(0 0 4px #fff); }
+}
+
+/* ---- Ethan: a silhouette at the edge of the light ---- */
+#ethan { bottom: 72px; left: 590px; width: 46px; height: 130px; z-index: 3; }
+#ethan .head {
+  position: relative;
+  width: 32px; height: 34px; margin: 0 auto;
+  background: #0e0c0b;
+  box-shadow: inset -3px 0 0 rgba(255, 190, 120, 0.12);
+}
+#ethan .body {
+  width: 46px; height: 92px; margin-top: 3px;
+  background: #0e0c0b;
+  box-shadow: inset -4px 0 0 rgba(255, 190, 120, 0.1);
+}
+#ethan .eye {
+  position: absolute; top: 14px;
+  width: 4px; height: 3px;
+  background: #e8e0cc;
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.6);
+  animation: eyeblink 5s infinite;
+}
+#ethan .eye:first-child { left: 9px; }
+#ethan .eye:last-child  { left: 19px; }
+@keyframes eyeblink { 0%, 94%, 100% { height: 3px; } 96% { height: 0; } }
+
+#ethan .hand-knife {
+  display: none;
+  position: absolute; top: 72px; left: -26px;
+  width: 34px; height: 5px;
+  background: linear-gradient(90deg, #c8c8c8 65%, #1d130b 65%);
+  animation: glint 2s infinite;
+}
+#ethan.has-knife .hand-knife { display: block; }
+#ethan.scared { animation: tremble 0.18s infinite; }
+#ethan.angry .eye { background: #ff2a1a; box-shadow: 0 0 8px #ff2a1a; }
+
+@keyframes tremble {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(1.5px); }
+}
+
+/* ---- Lamp + light ---- */
+#lamp {
+  position: absolute; top: 0; left: 450px;
+  width: 0; height: 0;
+  z-index: 5;
+  pointer-events: none;
+  transform-origin: 0 0;
+  animation: swing 6s ease-in-out infinite;
+}
+@keyframes swing {
+  0%, 100% { transform: rotate(7deg); }
+  50% { transform: rotate(-7deg); }
+}
+#lamp .cord { position: absolute; left: -1px; width: 2px; height: 110px; background: #222; }
+#lamp .bulb {
+  position: absolute; top: 108px; left: -9px;
+  width: 18px; height: 22px; border-radius: 40% 40% 50% 50%;
+  background: var(--bulb);
+  box-shadow: 0 0 25px 8px rgba(255, 190, 110, 0.55);
+}
+/* A huge layer: clear around the bulb, black far away */
+#lamp .light {
+  position: absolute; top: -1080px; left: -1200px;
+  width: 2400px; height: 2400px;
+  background: radial-gradient(circle,
+    rgba(255, 180, 100, 0.10) 0px,
+    rgba(0, 0, 0, 0.10) 120px,
+    rgba(0, 0, 0, 0.62) 290px,
+    rgba(0, 0, 0, 0.94) 500px);
+}
+
+/* Light dies for a moment */
+#room.flicker #lamp .bulb { background: #3a2a1a; box-shadow: none; }
+#room.flicker #lamp .light { background: rgba(0, 0, 0, 0.97); }
+
+/* Wall writing: almost invisible, glows red only in the dark */
+.writing {
+  top: 110px; left: 245px;
+  z-index: 6;
+  font-family: "Rubik Wet Paint", "Special Elite", cursive;
+  font-size: 46px;
+  color: var(--blood);
+  opacity: 0.07;
+  transform: rotate(-4deg);
+  transition: opacity 0.05s;
+}
+#room.flicker .writing { opacity: 0.75; text-shadow: 0 0 14px var(--red); }
+
+/* ---- Effect layers ---- */
+#dim { position: absolute; inset: 0; z-index: 7; background: #000; opacity: 0; transition: opacity 2s; pointer-events: none; }
+
+#vignette {
+  position: absolute; inset: 0; z-index: 8; pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, 0.9) 100%);
+}
+
+#pulse { position: absolute; inset: 0; z-index: 8; pointer-events: none; opacity: 0; }
+#pulse.active { animation: heartbeat 1.1s infinite; box-shadow: inset 0 0 140px rgba(150, 0, 0, 0.9); }
+#pulse.active.fast { animation-duration: 0.7s; }
+@keyframes heartbeat {
+  0%, 100% { opacity: 0.15; }
+  15% { opacity: 0.8; }
+  30% { opacity: 0.3; }
+  45% { opacity: 0.7; }
+}
+
+#flash { position: absolute; inset: 0; z-index: 9; background: var(--red); opacity: 0; pointer-events: none; }
+#flash.on { animation: flash 0.6s ease-out; }
+@keyframes flash { 0% { opacity: 0.55; } 100% { opacity: 0; } }
+
+#room.shake { animation: shake 0.45s; }
+@keyframes shake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-8px, 3px); }
+  40% { transform: translate(7px, -4px); }
+  60% { transform: translate(-5px, 2px); }
+  80% { transform: translate(4px, -1px); }
+}
+
+body.crisis #room { filter: saturate(0.3) contrast(1.2); }
+
+#caption {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 9;
+  padding: 30px 24px 16px;
+  font-size: 18px; line-height: 1.4;
+  color: #ddd3bf; text-shadow: 0 0 6px #000;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.85));
+  opacity: 0; transition: opacity 0.6s;
+  pointer-events: none;
+}
+#caption.show { opacity: 1; }
+
+/* ---- Eyes opening intro ---- */
+#eyelids { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
+.lid { position: absolute; left: -10%; width: 120%; height: 51%; background: #000; }
+.lid.top    { top: 0;    border-radius: 0 0 50% 50% / 0 0 40px 40px; }
+.lid.bottom { bottom: 0; border-radius: 50% 50% 0 0 / 40px 40px 0 0; }
+#eyelids.open .lid { animation: wake 3.2s ease-in-out forwards; }
+@keyframes wake {
+  0%   { height: 51%; }
+  25%  { height: 38%; }
+  35%  { height: 51%; }
+  60%  { height: 22%; }
+  70%  { height: 32%; }
+  100% { height: 0; }
+}
+#room.waking { animation: blurwake 3.2s ease-out forwards; }
+@keyframes blurwake { 0% { filter: blur(8px); } 100% { filter: blur(0); } }
+
+/* ================= HUD + DIALOGUE ================= */
+#hud {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 2px; font-size: 14px; letter-spacing: 2px; color: var(--dim);
+}
+#crisis-banner { color: var(--red); text-shadow: 0 0 8px var(--red); animation: blink 1s steps(1) infinite; }
+.controls { display: flex; gap: 14px; align-items: center; }
+.controls label { cursor: pointer; }
+.controls button { padding: 4px 10px; font-size: 12px; }
+
+#log {
+  height: 200px; overflow-y: auto;
+  padding: 14px 16px;
+  background: #090706;
+  border: 1px solid #1b1413;
+  font-size: 18px; line-height: 1.5;
+}
+#log::-webkit-scrollbar { width: 6px; }
+#log::-webkit-scrollbar-thumb { background: #2a1f1c; }
+
+.line { margin-bottom: 10px; animation: fadein 0.6s; }
+.line .who { display: inline-block; width: 80px; letter-spacing: 2px; font-size: 14px; }
+.line.ethan .who  { color: var(--red); }
+.line.player .who { color: var(--dim); }
+.line.player .text { color: #9c9486; }
+.line.system { color: var(--dim); font-style: italic; text-align: center; }
+.line em { color: #7d7466; }
+@keyframes fadein { from { opacity: 0; } }
+
+#chat-form {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 10px; padding: 8px 12px;
+  border-bottom: 1px solid #2a1f1c;
+}
+.prompt { color: var(--red); font-size: 20px; }
+#chat-input {
+  flex: 1;
+  background: transparent; border: none; outline: none;
+  color: var(--text);
+  font-family: inherit; font-size: 19px;
+}
+#chat-input::placeholder { color: #3d3732; }
+body.crisis #chat-form { border-color: var(--red); }
+
+/* ---- Debug ---- */
+#debug-panel { margin-top: 12px; font-size: 14px; color: var(--dim); }
+.stat { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.stat span { width: 60px; }
+.stat b { width: 20px; text-align: right; font-weight: normal; }
+.bar { flex: 1; height: 4px; background: #140f0e; }
+.bar div { height: 100%; width: 0; transition: width 0.5s; }
+#bar-trust { background: #4f7a52; }
+#bar-fear  { background: #4b5f8a; }
+#bar-anger { background: var(--red); }
+#debug-thought { font-style: italic; margin-top: 6px; }
+
+/* ================= OVERLAYS ================= */
+.overlay {
+  position: fixed; inset: 0; z-index: 50;
+  background: #000;
+  display: flex; align-items: center; justify-content: center;
+  text-align: center;
+}
+.overlay-box { max-width: 620px; padding: 24px; }
+.subtitle { color: #8a8274; font-size: 20px; margin: 18px 0 30px; }
+.warning  { color: #4a443d; font-size: 14px; line-height: 1.6; margin-bottom: 40px; }
+
+#ending-screen { animation: fadein 2.5s; }
+#ending-title {
+  font-size: 44px; letter-spacing: 10px; font-weight: normal;
+  color: var(--red); text-shadow: 0 0 18px rgba(194, 38, 27, 0.6);
+  margin-bottom: 26px;
+}
+#ending-text { font-size: 20px; line-height: 1.6; color: #a49b8b; margin-bottom: 44px; }
+
+/* Glitchy title */
+.glitch {
+  position: relative;
+  font-size: 56px; letter-spacing: 12px; font-weight: normal;
+  color: #e0d6c2;
+}
+.glitch::before, .glitch::after {
+  content: attr(data-text);
+  position: absolute; inset: 0;
+}
+.glitch::before { color: var(--red); animation: glitch 3s infinite; clip-path: inset(0 0 60% 0); }
+.glitch::after  { color: #3c6e6a; animation: glitch 2.3s infinite reverse; clip-path: inset(55% 0 0 0); }
+@keyframes glitch {
+  0%, 88%, 100% { transform: translate(0); opacity: 0; }
+  90% { transform: translate(-4px, 1px); opacity: 0.9; }
+  93% { transform: translate(4px, -1px); opacity: 0.9; }
+  96% { transform: translate(-2px, 0); opacity: 0.7; }
+}

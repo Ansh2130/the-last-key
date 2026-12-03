@@ -1,0 +1,8 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Secrets: never push the API key
+.env
