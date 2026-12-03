@@ -1,5 +1,11 @@
-// Backend address (uvicorn must be running)
-const API_URL = "http://127.0.0.1:8000";
+// Local backend while developing, Render backend when deployed
+const API_URL =
+  location.hostname === "localhost" || location.hostname === "127.0.0.1"
+    ? "http://127.0.0.1:8000"
+    : "https://the-last-key-8m7w.onrender.com";
+
+// Free Render servers sleep when unused; ping early so it starts waking up
+fetch(API_URL + "/").catch(() => {});
 
 let sessionId = null;
 let waiting = false;      // true while we wait for Ethan's reply
@@ -199,8 +205,15 @@ async function startGame() {
   lids.classList.add("open");
   room.classList.add("waking");
 
+  // If the server is asleep, tell the player why it's slow
+  const slowNote = setTimeout(
+    () => addLine("system", "The room is waking up... (first load can take up to a minute)"),
+    4000
+  );
+
   try {
     const data = await postJSON("/start");
+    clearTimeout(slowNote);
     sessionId = data.session_id;
     updateUI(data);
     await sleep(2800);
@@ -208,7 +221,8 @@ async function startGame() {
     await addLine("ethan", data.reply);
     setInputEnabled(true);
   } catch (err) {
-    addLine("system", "Can't reach the server. Is uvicorn running on port 8000?");
+    clearTimeout(slowNote);
+    addLine("system", "Can't reach the server. Refresh the page and try again.");
   }
 }
 
